@@ -6,13 +6,13 @@ O projeto consiste em dois serviços independentes que se comunicam via HTTP:
 1.  **Serviço de Produtos (Estoque):** Gerencia o catálogo e a quantidade de itens.
 2.  **Serviço de Pedidos (Vendas):** Recebe compras e solicita baixa no estoque.
 
-## 🛠 Tecnologias
+## Tecnologias
 * **Linguagem:** Python 3
 * **Framework:** Flask
 * **Banco de Dados:** SQLite (arquivos `.db` locais, sem necessidade de instalação)
 * **Comunicação:** REST (Biblioteca `requests`)
 
-## 🏛 Decisões Arquiteturais (Requisitos)
+## Decisões Arquiteturais (Requisitos)
 Para atender ao enunciado do projeto, implementamos:
 
 * **Arquitetura em Camadas:** Código separado em `Controllers` (Rotas), `Services` (Regra de Negócio) e `Repositories` (Banco de Dados).

@@ -2,6 +2,9 @@ from flask import Blueprint, jsonify, request
 from services.pedido_service import PedidoService
 
 pedido_bp = Blueprint('pedido_bp', __name__)
+
+# Instancia o serviço. Graças aos valores padrão no __init__, 
+# ele cria automaticamente o Repository e o Client corretos.
 service = PedidoService()
 
 @pedido_bp.route('/pedidos', methods=['POST'])
@@ -12,6 +15,7 @@ def criar():
     
     print(f"Processando novo pedido para Produto ID: {produto_id}...")
     
+    # Chama a camada de serviço que contem toda a regra de negócio
     resposta, status = service.criar_pedido(produto_id, quantidade)
     
     if status == 201:

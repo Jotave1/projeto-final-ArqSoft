@@ -1,30 +1,38 @@
-import requests
 from repositories.pedido_repository import PedidoRepository
+from clients.produto_client import ProdutoClient
 from models.pedido import Pedido
 
 class PedidoService:
-    def __init__(self):
-        self.repository = PedidoRepository()
+    # APLICAÇÃO DE SOLID (DIP - Dependency Inversion Principle):
+    # As dependências (repository e client) são injetadas, permitindo testes e flexibilidade.
+    # Definimos valores padrão para manter a facilidade de uso na aplicação real.
+    def __init__(self, repository=None, client=None):
+        self.repository = repository or PedidoRepository()
+        self.client = client or ProdutoClient()
 
     def criar_pedido(self, produto_id, quantidade):
-        # 1. COMUNICAÇÃO SÍNCRONA: Tenta baixar o estoque no outro serviço
-        # URL do Serviço de Produtos (Porta 5001)
-        url = f"http://127.0.0.1:5001/produtos/{produto_id}/reduzir"
-        payload = {"quantidade": quantidade}
+        # 1. VALIDAÇÃO DE DADOS (Regra de Negócio)
+        # O Service deve impedir dados inválidos antes de processar
+        if quantidade <= 0:
+            return {"erro": "A quantidade deve ser maior que zero."}, 400
 
-        try:
-            response = requests.post(url, json=payload)
-        except requests.exceptions.ConnectionError:
-            return {"erro": "Serviço de Produtos indisponível"}, 503
+        # 2. COMUNICAÇÃO COM OUTRO SERVIÇO
+        # Delegamos a chamada HTTP para a camada de Client
+        response = self.client.baixar_estoque(produto_id, quantidade)
 
-        # 2. Verifica a resposta do outro serviço
+        # Tratamento de erro de conexão
+        if response is None:
+            return {"erro": "Serviço de Produtos indisponível ou inoperante."}, 503
+
+        # 3. VERIFICAÇÃO DA RESPOSTA DO ESTOQUE
         if response.status_code == 200:
-            # Se deu certo lá, salva o pedido aqui
+            # Sucesso lá (estoque baixado) -> Salva o pedido aqui
             novo_pedido = Pedido(None, produto_id, quantidade)
             pedido_salvo = self.repository.salvar(novo_pedido)
             return pedido_salvo.to_dict(), 201
         else:
-            # Se deu erro lá (ex: sem estoque), repassa o erro
+            # Erro lá (ex: estoque insuficiente, produto não encontrado)
+            # Repassa a mensagem de erro original do serviço de produtos
             return response.json(), response.status_code
 
     def listar_pedidos(self):
